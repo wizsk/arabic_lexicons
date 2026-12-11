@@ -333,9 +333,8 @@ Future<void> showThemeSelector(BuildContext mainContext) {
                 Text(
                   'Select Theme: ${capitalize(appConf.theme.name)}',
                   textAlign: TextAlign.center,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+                  style: Theme.of(context).textTheme.titleLarge
+                      ?.copyWith(fontWeight: FontWeight.bold),
                 ),
 
                 const SizedBox(height: 24),

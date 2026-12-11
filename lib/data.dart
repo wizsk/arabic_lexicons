@@ -137,7 +137,7 @@ const List<Dict> allDicts = [
 ];
 
 /// DictLang
-extension DL on Dict {
+extension DLang on Dict {
   /// returns the dict name for the current language
   String get name => L.p(en, ar);
 }

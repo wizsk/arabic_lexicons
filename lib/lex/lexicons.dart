@@ -909,42 +909,32 @@ class _SearchLexiconsState extends State<SearchLexicons>
     final arTxtTheme = appConf.readerTS(context);
     return Directionality(
       textDirection: dir,
-      child: NotificationListener<ScrollUpdateNotification>(
-        onNotification: (notification) {
-          if (notification.dragDetails != null && _focusNode.hasFocus) {
-            _focusNode.unfocus();
-          }
-          return false; // don't swallow the notification
-        },
-        child: CustomScrollView(
-          key: ValueKey((
-            _datas.selectedDict,
-            _datas.selectedWord,
-            _datas.state,
-          )),
-          // keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.manual,
-          // physics: NeverScrollableScrollPhysics(),
-          reverse: willShowSugg,
-          controller: _datas.scrollController,
-          slivers: [
-            if (!willShowSugg) _lexAppBar(context, floatingBtnOnSides),
+      child: CustomScrollView(
+        key: ValueKey((_datas.selectedDict, _datas.selectedWord, _datas.state)),
+        keyboardDismissBehavior: isPC
+            ? null
+            : ScrollViewKeyboardDismissBehavior.onDrag,
+        // keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.manual,
+        // physics: NeverScrollableScrollPhysics(),
+        reverse: willShowSugg,
+        controller: _datas.scrollController,
+        slivers: [
+          if (!willShowSugg) _lexAppBar(context, floatingBtnOnSides),
 
-            SliverPadding(
-              padding: _datas.sugg.isEmpty && _datas.resultsAreEmpty
-                  ? EdgeInsets.zero
-                  : willShowSugg
-                  ? padd.copyWith(
-                      top: 140,
-                      bottom: floatingBtnOnSides || !_floatingBtnExpanded
-                          ? 0
-                          : 58,
-                    )
-                  : padd.copyWith(top: 12),
-              sliver: _mainDict(context, cs, arTxtTheme),
-            ),
-          ],
-        ),
+          SliverPadding(
+            padding: _datas.sugg.isEmpty && _datas.resultsAreEmpty
+                ? EdgeInsets.zero
+                : willShowSugg
+                ? padd.copyWith(
+                    top: 140,
+                    bottom: floatingBtnOnSides || !_floatingBtnExpanded
+                        ? 0
+                        : 58,
+                  )
+                : padd.copyWith(top: 12),
+            sliver: _mainDict(context, cs, arTxtTheme),
+          ),
+        ],
       ),
     );
   }

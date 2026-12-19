@@ -8,6 +8,11 @@ const keyShortConfirmMsg =
     'Press Enter to confirm';
 
 final isMac = defaultTargetPlatform == TargetPlatform.macOS;
+final isLinux = defaultTargetPlatform == TargetPlatform.linux;
+final isWindows = defaultTargetPlatform == TargetPlatform.windows;
+
+final isPC = isMac || isLinux || isWindows;
+
 // final keybardModifier = isMac
 //     ? LogicalKeyboardKey.meta
 //     : LogicalKeyboardKey.control;

@@ -60,6 +60,7 @@ class ClickableParagraph extends StatelessWidget {
           textStyleBodyMedium: style,
           start: index,
           length: peras.length,
+          rs: rs,
         );
       },
       child: RichText(
@@ -122,6 +123,7 @@ class ClickableBayt extends StatelessWidget {
       length: paras.length,
       start: start,
       end: end,
+      rs: rs,
     );
   }
 

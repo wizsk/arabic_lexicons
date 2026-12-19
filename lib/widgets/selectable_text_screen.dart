@@ -1,8 +1,9 @@
 import 'dart:math';
 
 import 'package:arabic_lexicons/conf.dart';
-import 'package:arabic_lexicons/data.dart';
 import 'package:arabic_lexicons/reader/reader_utils.dart';
+import 'package:arabic_lexicons/reader/settings_class.dart';
+import 'package:arabic_lexicons/utils.dart';
 import 'package:arabic_lexicons/utils/toast_snack.dart';
 import 'package:arabic_lexicons/widgets/reader_theme.dart';
 import 'package:material_ui/material_ui.dart';
@@ -37,6 +38,7 @@ class SelectableTextScreen extends StatefulWidget {
   final TextAlign textAlign;
   final TextDirection dir;
   final TextStyle textStyleBodyMedium;
+  final ReaderPageSettings rs;
 
   const SelectableTextScreen({
     super.key,
@@ -48,6 +50,7 @@ class SelectableTextScreen extends StatefulWidget {
     required this.textAlign,
     required this.dir,
     required this.textStyleBodyMedium,
+    required this.rs,
   });
 
   static Future<void> show(
@@ -59,6 +62,7 @@ class SelectableTextScreen extends StatefulWidget {
     required TextStyle textStyleBodyMedium,
     required int length,
     required int start,
+    required ReaderPageSettings rs,
     int? end,
   }) {
     return Navigator.push(
@@ -73,6 +77,7 @@ class SelectableTextScreen extends StatefulWidget {
           length: length,
           start: start,
           end: end,
+          rs: rs,
         ),
       ),
     );
@@ -114,9 +119,10 @@ class _SelectableTextScreenState extends State<SelectableTextScreen> {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
 
-    final readerPadd = appConf.readerPadd(context);
+    final readerPadd = widget.rs.readerPadd(context);
 
     final sidePadd = max(24.0, readerPadd.right);
+    dp("Padding:", sidePadd, readerPadd);
 
     return ReaderThemed(
       child: Scaffold(
@@ -381,9 +387,8 @@ class _ValueEditor extends StatelessWidget {
         Text(
           dash ? '-' : '$value',
           textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-            fontFeatures: const [FontFeature.tabularFigures()],
-          ),
+          style: Theme.of(context).textTheme.titleLarge
+              ?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
         ),
 
         IconButton.outlined(

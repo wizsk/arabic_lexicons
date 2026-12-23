@@ -23,9 +23,8 @@ import 'package:arabic_lexicons/utils/toast_snack.dart';
 import 'package:arabic_lexicons/widgets/lex_word_confirm.dart';
 import 'package:arabic_lexicons/widgets/reader_theme.dart';
 import 'package:arabic_lexicons/widgets/selection_chip.dart';
-import 'package:arabic_lexicons/widgets/small_icon_btns.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:scroll_to_index/scroll_to_index.dart';
 
 class SearchLexicons extends StatefulWidget {
@@ -73,7 +72,7 @@ class _SearchLexiconsState extends State<SearchLexicons>
 
     final sc = AutoScrollController(
       viewportBoundaryGetter: () {
-        final top = MediaQuery.of(context).padding.top + 18;
+        final top = MediaQuery.of(context).padding.top + 18.00;
         return Rect.fromLTRB(0, top, 0, 0);
       },
     );
@@ -336,7 +335,11 @@ class _SearchLexiconsState extends State<SearchLexicons>
 
   static const _chipContainerMainHeight = 38.00;
 
-  List<Widget> _scrolabeSelectors(EdgeInsets padd, Color bg) {
+  List<Widget> _scrolabeSelectors(
+    BuildContext context,
+    EdgeInsets padd,
+    Color bg,
+  ) {
     final chipContainerHeight = L.fontSize == null
         ? _chipContainerMainHeight
         : (_chipContainerMainHeight * L.fontSize!) / 14;
@@ -390,7 +393,9 @@ class _SearchLexiconsState extends State<SearchLexicons>
                         },
                         onDelete: !appConf.lexWordRmIcon
                             ? null
-                            : () => _deleteWord(w, selected),
+                            : selected
+                            ? () => _deleteWord(w, selected)
+                            : null,
                       ),
                     );
                   },
@@ -484,7 +489,7 @@ class _SearchLexiconsState extends State<SearchLexicons>
     ];
   }
 
-  Widget _appbarPopupOptions(BuildContext context, bool hasSideActionButtons) {
+  Widget _appbarPopupOptions(BuildContext context) {
     return PopupMenuButton<String>(
       icon: const Icon(Icons.more_vert),
       onSelected: (value) async {
@@ -499,12 +504,6 @@ class _SearchLexiconsState extends State<SearchLexicons>
 
           case 'defs':
             LexDefBmPage.open(context);
-            break;
-
-          case 'hidef':
-            setState(() {
-              _floatingBtnExpanded = !_floatingBtnExpanded;
-            });
             break;
 
           case 'switch':
@@ -526,9 +525,72 @@ class _SearchLexiconsState extends State<SearchLexicons>
               duration: const Duration(seconds: 0, milliseconds: 700),
             );
             break;
+
+          case 'scan-en':
+            // icon: Icons.image_search_outlined,
+            // tooltip: 'Search current word in saved book entries',
+            FindWordReaderPage.open(context, _datas.selectedWord);
+            break;
+          case 'scrl-top':
+            postFrame((_) {
+              final sc = _datas.scrollController;
+              if (!sc.hasClients) return;
+
+              sc.animateTo(
+                0.0,
+                duration: const Duration(milliseconds: 400),
+                curve: Curves.easeOut,
+              );
+            });
+            break;
+
+          case 'scrl-btm':
+            scrollToBottomSmooth(_datas.scrollController);
+            break;
         }
       },
       itemBuilder: (context) => [
+        const PopupMenuItem(
+          value: 'scan-en',
+          child: Row(
+            children: [
+              Icon(Icons.image_search_outlined),
+              SizedBox(width: 10),
+              Text("Scan in book entries"),
+            ],
+          ),
+        ),
+
+        const PopupMenuItem(
+          value: 'scrl-top',
+          child: Row(
+            children: [
+              Icon(Icons.arrow_upward),
+              SizedBox(width: 10),
+              Text("Scroll to the start"),
+            ],
+          ),
+        ),
+        const PopupMenuItem(
+          value: 'scrl-btm',
+          child: Row(
+            children: [
+              Icon(Icons.arrow_downward),
+              SizedBox(width: 10),
+              Text("Scroll to the end"),
+            ],
+          ),
+        ),
+        //               onPressed: !willShowSugg && datas.resultsAreEmpty
+        //                   ? null
+        //                   : () {
+        //                     },
+        //               onLongPress: () {
+        //               },
+        //             ),
+
+        const PopupMenuDivider(),
+
         ...[
           const PopupMenuItem(
             value: 'fam',
@@ -597,7 +659,7 @@ class _SearchLexiconsState extends State<SearchLexicons>
     );
   }
 
-  Widget _lexAppBar(BuildContext context, bool hasSideActionButtons) {
+  Widget _lexAppBar(BuildContext context) {
     final datas = _datas;
     final noSelectedWord = datas.selectedWord.isEmpty;
     final dictName = '${datas.selectedDict.name}${noSelectedWord ? '' : ':'}';
@@ -628,22 +690,34 @@ class _SearchLexiconsState extends State<SearchLexicons>
     }
 
     final actions = <Widget>[
-      if (!hasSideActionButtons)
-        IconButton(
-          tooltip:
-              '${_floatingBtnExpanded ? 'Hide' : 'Show'} floating action buttons',
-          icon: Icon(
-            _floatingBtnExpanded
-                ? Icons.visibility_outlined
-                : Icons.visibility_off_outlined,
-          ),
-          onPressed: () {
-            setState(() {
-              _floatingBtnExpanded = !_floatingBtnExpanded;
-            });
-          },
-        ),
-      _appbarPopupOptions(context, hasSideActionButtons),
+      () {
+        final bm =
+            datas.selectedWord.isNotEmpty && WordStore.isBm(datas.selectedWord);
+
+        return IconButton(
+          icon: Icon(bm ? Icons.bookmark_remove : Icons.bookmark_add_outlined),
+          tooltip: bm ? 'Unbookmark' : 'BookMark',
+          onPressed: datas.selectedWord.isEmpty
+              ? null
+              : () async {
+                  if (bm) {
+                    final confirm = await showConfirmDialog(
+                      context,
+                      'Remove Bookmark',
+                      message: 'Remove: ${datas.selectedWord}',
+                      destructive: true,
+                      confirmText: 'Remove',
+                    );
+                    if (confirm != true) return;
+                    await WordStore.rmBM(datas.selectedWord);
+                  } else {
+                    await WordStore.addBM(datas.selectedWord);
+                  }
+                  if (mounted) setState(() {});
+                },
+        );
+      }(),
+      _appbarPopupOptions(context),
     ];
 
     return datas.state.isSug
@@ -695,216 +769,11 @@ class _SearchLexiconsState extends State<SearchLexicons>
     }
   }
 
-  bool _floatingBtnExpanded = appConf.showLexPgFABs;
-
-  (bool, Widget) _floatingBtn(
-    BuildContext context,
-    ColorScheme cs,
-    bool willShowSugg,
-    EdgeInsets padd,
-  ) {
-    const empty = SizedBox.shrink(key: ValueKey("floating-btn-srink"));
-
-    if (_datas.selectedWord.isEmpty) {
-      return (false, empty);
-    }
-
-    const minSize = 44.00;
-    const maxSize = 50.00;
-
-    // size icon total size
-    final totalIconListSize = maxSize + 50;
-
-    final sh = MediaQuery.sizeOf(context).height;
-
-    final hasSpaceinSides =
-        sh > 520.0 &&
-        padd.right - 16 > (appConf.readerSidePadd + totalIconListSize);
-
-    if (!hasSpaceinSides && !_floatingBtnExpanded) {
-      return (false, empty);
-    }
-
-    final iconBtnSize = hasSpaceinSides
-        ? maxSize
-        : (L.fontSize == null ? minSize : L.fontSize! * 1.85).clamp(
-            minSize,
-            maxSize,
-          );
-
-    final datas = _datas;
-    final bm =
-        datas.selectedWord.isNotEmpty && WordStore.isBm(datas.selectedWord);
-
-    Widget b({
-      required IconData icon,
-      required VoidCallback? onPressed,
-      VoidCallback? onLongPress,
-      required String tooltip,
-      IconButtonSizedColor scheme = IconButtonSizedColor.normal,
-    }) => iconButtonSized(
-      context,
-      icon: icon,
-      tooltip: tooltip,
-      onPressed: onPressed,
-      onLongPress: onLongPress,
-      scheme: scheme,
-      size: iconBtnSize,
-      iconSize: iconBtnSize / 2,
-    );
-
-    final divs = ConstrainedBox(
-      constraints: BoxConstraints(
-        maxWidth: iconBtnSize / 2,
-        maxHeight: iconBtnSize / 2,
-      ),
-      child: hasSpaceinSides
-          ? Divider(indent: 2, thickness: 1.5, color: cs.outline.withAlpha(200))
-          : VerticalDivider(
-              indent: 2,
-              width: 6,
-              thickness: 1.5,
-              color: cs.outline.withAlpha(200),
-            ),
-    );
-
-    final btns = separatedList(
-      separatorBuilder: (_) {
-        return divs;
-      },
-      list: [
-        if (_floatingBtnExpanded || hasSpaceinSides) ...[
-          b(
-            icon: datas.state.isSug ? Icons.directions : Icons.auto_awesome,
-            tooltip: 'Toggle search suggestions',
-            onPressed:
-                datas.selectedWord.isNotEmpty &&
-                    appConf.showSearchSugg &&
-                    !datas.state.isQuering
-                ? () async {
-                    final ss = datas.state.isSug;
-                    await datas.getAndShowResORSugg(
-                      context,
-                      forceSugg: !ss,
-                      forceRes: ss,
-                    );
-                  }
-                : null,
-          ),
-          b(
-            icon: Icons.image_search_outlined,
-            tooltip: 'Search current word in saved book entries',
-            onPressed: datas.selectedWord.isEmpty
-                ? null
-                : () {
-                    FindWordReaderPage.open(context, datas.selectedWord);
-                  },
-          ),
-          b(
-            icon: bm ? Icons.bookmark_remove : Icons.bookmark_add_outlined,
-            scheme: bm ? IconButtonSizedColor.err : IconButtonSizedColor.normal,
-            tooltip: bm ? 'Unbookmark' : 'BookMark',
-            onPressed: datas.selectedWord.isEmpty
-                ? null
-                : () async {
-                    if (bm) {
-                      final confirm = await showConfirmDialog(
-                        context,
-                        'Remove Bookmark',
-                        message: 'Remove: ${datas.selectedWord}',
-                        destructive: true,
-                        confirmText: 'Remove',
-                      );
-                      if (confirm != true) return;
-                      await WordStore.rmBM(datas.selectedWord);
-                    } else {
-                      await WordStore.addBM(datas.selectedWord);
-                    }
-                    if (mounted) setState(() {});
-                  },
-          ),
-          b(
-            icon: willShowSugg ? Icons.arrow_downward : Icons.arrow_upward,
-            tooltip: willShowSugg
-                ? 'Go bottom (or long press to go to top)'
-                : 'Go top (or long press to go to bottom)',
-            onPressed: !willShowSugg && datas.resultsAreEmpty
-                ? null
-                : () {
-                    postFrame((_) {
-                      final sc = _datas.scrollController;
-                      if (!sc.hasClients) return;
-
-                      sc.animateTo(
-                        0.0,
-                        duration: const Duration(milliseconds: 400),
-                        curve: Curves.easeOut,
-                      );
-                    });
-                  },
-            onLongPress: () {
-              scrollToBottomSmooth(_datas.scrollController);
-            },
-          ),
-        ],
-
-        if (!hasSpaceinSides)
-          b(
-            icon: Icons.cancel_outlined,
-            tooltip: 'Hide',
-            onPressed: () {
-              setState(() {
-                _floatingBtnExpanded = !_floatingBtnExpanded;
-              });
-            },
-          ),
-      ],
-    );
-
-    final child = Padding(
-      padding: EdgeInsets.symmetric(
-        horizontal: padd.right + (hasSpaceinSides ? -totalIconListSize : 12.0),
-      ),
-      child: Align(
-        alignment: hasSpaceinSides
-            ? Alignment.bottomRight
-            : _floatingBtnExpanded
-            ? Alignment.bottomCenter
-            : Alignment.bottomRight,
-        child: Container(
-          margin: EdgeInsetsGeometry.only(bottom: 10),
-          key: const ValueKey('floating-options'),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            color: cs.surfaceBright,
-            boxShadow: hasSpaceinSides
-                ? null
-                : [
-                    BoxShadow(
-                      color: cs.shadow.withValues(alpha: 0.1),
-                      blurRadius: 8,
-                    ),
-                  ],
-            border: BoxBorder.all(color: cs.outlineVariant, width: 1.5),
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
-          child: hasSpaceinSides
-              ? Column(mainAxisSize: MainAxisSize.min, children: btns)
-              : Row(mainAxisSize: MainAxisSize.min, children: btns),
-        ),
-      ),
-    );
-
-    return (hasSpaceinSides, child);
-  }
-
   Widget _dictView(
     BuildContext context,
     TextDirection dir,
     bool willShowSugg,
     EdgeInsets padd,
-    ColorScheme cs,
-    bool floatingBtnOnSides,
   ) {
     final arTxtTheme = appConf.readerTS(context);
     return Directionality(
@@ -919,36 +788,30 @@ class _SearchLexiconsState extends State<SearchLexicons>
         reverse: willShowSugg,
         controller: _datas.scrollController,
         slivers: [
-          if (!willShowSugg) _lexAppBar(context, floatingBtnOnSides),
+          if (!willShowSugg) _lexAppBar(context),
 
           SliverPadding(
             padding: _datas.sugg.isEmpty && _datas.resultsAreEmpty
                 ? EdgeInsets.zero
                 : willShowSugg
-                ? padd.copyWith(
-                    top: 140,
-                    bottom: floatingBtnOnSides || !_floatingBtnExpanded
-                        ? 0
-                        : 58,
-                  )
+                ? padd.copyWith(top: 140, bottom: 0)
                 : padd.copyWith(top: 12),
-            sliver: _mainDict(context, cs, arTxtTheme),
+            sliver: _mainDict(
+              context,
+              Theme.of(context).colorScheme,
+              arTxtTheme,
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _searchSectin(
-    BuildContext context,
-    EdgeInsets padd,
-    Color bg,
-    bool floatingBtnOnSides,
-  ) {
+  Widget _searchSectin(BuildContext context, EdgeInsets padd, Color bg) {
     final children = [
       Divider(thickness: 0.5, height: 0),
       if (_showingScrollableSelection && appConf.scrollLexSelection)
-        ..._scrolabeSelectors(padd, bg),
+        ..._scrolabeSelectors(context, padd, bg),
       Padding(
         padding: EdgeInsetsGeometry.symmetric(
           horizontal: padd.right,
@@ -959,7 +822,7 @@ class _SearchLexiconsState extends State<SearchLexicons>
           children: [
             if (appConf.scrollLexSelection)
               IconButton.filled(
-                tooltip: 'hide/show selections',
+                tooltip: 'hide/show extra options',
                 icon: _showingScrollableSelection
                     ? Icon(Icons.keyboard_arrow_down_rounded)
                     : Icon(Icons.keyboard_arrow_up_rounded),
@@ -1041,17 +904,27 @@ class _SearchLexiconsState extends State<SearchLexicons>
                 decoration: InputDecoration(
                   hintText: L.p('Search Words', 'ابحث'),
                   hintTextDirection: L.dir,
-                  suffixIcon: _floatingBtnExpanded || floatingBtnOnSides
-                      ? null
-                      : IconButton(
-                          tooltip: 'Show floating action buttons',
-                          icon: Icon(Icons.dashboard_customize_rounded),
-                          onPressed: () {
-                            setState(() {
-                              _floatingBtnExpanded = true;
-                            });
+                  suffixIcon: IconButton(
+                    icon: Icon(
+                      _datas.state.isSug
+                          ? Icons.directions
+                          : Icons.auto_awesome,
+                    ),
+                    tooltip: 'Toggle search suggestions',
+                    onPressed:
+                        _datas.selectedWord.isEmpty ||
+                            !appConf.showSearchSugg ||
+                            _datas.state.isQuering
+                        ? null
+                        : () async {
+                            final ss = _datas.state.isSug;
+                            await _datas.getAndShowResORSugg(
+                              context,
+                              forceSugg: !ss,
+                              forceRes: ss,
+                            );
                           },
-                        ),
+                  ),
                   prefixIcon: IconButton(
                     onPressed: () {
                       setState(() {
@@ -1074,7 +947,7 @@ class _SearchLexiconsState extends State<SearchLexicons>
 
     return Material(
       color: bg,
-      child: Column(children: children),
+      child: Column(mainAxisSize: MainAxisSize.min, children: children),
     );
   }
 
@@ -1084,7 +957,7 @@ class _SearchLexiconsState extends State<SearchLexicons>
 
     final bg = appConf.readerSurface(context);
 
-    final cs = Theme.of(context).colorScheme;
+    // final cs = Theme.of(context).colorScheme;
 
     final willShowSugg = _datas.state.isSug;
 
@@ -1098,19 +971,10 @@ class _SearchLexiconsState extends State<SearchLexicons>
 
     final padd = appConf.readerPadd(context, bottom: scrollPaddingBottom + 68);
 
-    final (floatingBtnOnSides, floatingBtn) = _floatingBtn(
-      context,
-      cs,
-      willShowSugg,
-      padd,
-    );
-
     // if (kDebugMode) debugPrint('rebuild at: ${formatDateTime(context)}');
     return ReaderThemed(
       child: Scaffold(
-        appBar: willShowSugg
-            ? _lexAppBar(context, floatingBtnOnSides) as AppBar
-            : null,
+        appBar: willShowSugg ? _lexAppBar(context) as AppBar : null,
         drawer: _isPopup ? null : buildDrawer(context),
         backgroundColor: bg,
         body: SafeArea(
@@ -1125,28 +989,15 @@ class _SearchLexiconsState extends State<SearchLexicons>
             },
             child: Column(
               children: [
-                Expanded(
-                  child: Stack(
-                    children: [
-                      _dictView(
-                        context,
-                        dir,
-                        willShowSugg,
-                        padd,
-                        cs,
-                        floatingBtnOnSides,
-                      ),
-                      floatingBtn,
-                    ],
-                  ),
-                ),
-                _searchSectin(context, padd, bg, floatingBtnOnSides),
+                Expanded(child: _dictView(context, dir, willShowSugg, padd)),
+                _searchSectin(context, padd, bg),
               ],
             ),
           ),
         ),
-        // floatingActionButton: FloatingActionButton(
-        //   onPressed: () => showDictReorderSheet(context),
+        // floatingActionButton: FloatingActionButton.small(
+        //   onPressed: () => setState(() {}),
+        //   child: Icon(Icons.expand_less),
         // ),
       ),
     );

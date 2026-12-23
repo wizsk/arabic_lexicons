@@ -8,6 +8,7 @@ final releases = [
     Make all Arabic dictionary texts selectable (as flutter has fixes/enhanced text selections)
     Reader input-page text-area resizable
     Fix padding in reader para selection page
+    Remove floating buttons
   ''',
   ),
   Release(

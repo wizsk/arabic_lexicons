@@ -66,14 +66,16 @@ EdgeInsets scrollPaddingS({
 );
 
 @pragma("vm:prefer-inline")
-EdgeInsets scrollPaddingBottmSheet(BuildContext context, {double? sides}) =>
-    scrollPadding.copyWith(
-      right: sides,
-      left: sides,
-      bottom: appConf.fullScreen
-          ? 12
-          : MediaQuery.of(context).padding.bottom + 12,
-    );
+EdgeInsets scrollPaddingBottmSheet(
+  BuildContext context, {
+  double? sides,
+  double? top,
+}) => scrollPadding.copyWith(
+  top: top,
+  right: sides,
+  left: sides,
+  bottom: appConf.fullScreen ? 12 : MediaQuery.of(context).padding.bottom + 12,
+);
 
 const dictWordSelectModalOpenIcon = Icons.swap_horiz_rounded;
 
@@ -183,8 +185,7 @@ enum Dict {
     ar: "غني",
     en: "Ghani",
     enLong: "Al-Muʿjam al-Ghani",
-    description:
-        "Contemporary Arabic dictionary focusing on modern vocabulary and usage.",
+    description: "Contemporary Arabic dictionary focusing on modern vocabulary and usage.",
   ),
 
   mujamulShihah(
@@ -216,8 +217,7 @@ enum Dict {
     ar: "معاصرة",
     en: "Muasiroh",
     enLong: "Al-Muʿjam al-Muʿasirah",
-    description:
-        "Modern Arabic dictionary emphasizing contemporary terminology and usage.",
+    description: "Modern Arabic dictionary emphasizing contemporary terminology and usage.",
   ),
 
   mujamulWasith(
@@ -225,8 +225,7 @@ enum Dict {
     ar: "وسيط",
     en: "Wasit",
     enLong: "Al-Muʿjam al-Wasit",
-    description:
-        "Standard modern Arabic dictionary published by the Arabic Language Academy in Cairo.",
+    description: "Standard modern Arabic dictionary published by the Arabic Language Academy in Cairo.",
     link: "https://ar.wikipedia.org/wiki/المعجم_الوسيط",
   ),
 
